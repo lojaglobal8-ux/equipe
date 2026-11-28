@@ -255,6 +255,11 @@ nav.abas > .trilho-marca { display: none; }
 @keyframes abre { from { transform: translateY(40px); opacity: 0; } }
 @keyframes entra { from { transform: translateY(10px); } }
 main .cartao, main h2, main .galeria { animation: entra .4s ease; }
+.ja-entrou main .cartao, .ja-entrou main h2, .ja-entrou main .galeria { animation: none; }          /* a tela se refaz a cada minuto: só a primeira entrada é animada */
+.vivo { display: flex; align-items: center; gap: 8px; margin-top: 12px; font: 10.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.vivo i { width: 7px; height: 7px; border-radius: 50%; background: var(--bom); box-shadow: 0 0 8px var(--bom); animation: pulsa 1.6s ease-in-out infinite; flex: none; }
+.ontem { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linha); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ontem .v { font-size: 18px; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* página em segundo plano não anima: sem isto, o que entra com animação ficaria invisível até a aba voltar */
 .parado *, .parado *::before, .parado *::after { animation: none !important; transition: none !important; }
@@ -311,7 +316,7 @@ main .cartao, main h2, main .galeria { animation: entra .4s ease; }
 const API = "https://uwgbjrwaveemlpvypqmy.supabase.co/functions/v1/site/";
 const $ = (id) => document.getElementById(id);
 const guarda = { ler() { try { return localStorage.getItem("sessao") || ""; } catch { return ""; } }, por(v) { try { v ? localStorage.setItem("sessao", v) : localStorage.removeItem("sessao"); } catch { /* sem armazenamento: a sessão dura só esta aba */ } } };
-let sessao = guarda.ler(), P = null, aba = "hoje", para = "direcao", espera = 0, relogio = 0, ultimaConversa = "", aguardando = false, resumoDito = "", escrevendo = 0;
+let sessao = guarda.ler(), P = null, aba = "hoje", para = "direcao", espera = 0, relogio = 0, ultimaConversa = "", aguardando = false, resumoDito = "", escrevendo = 0, V = null;
 const ORDEM = ["direcao", "gestor-trafego", "analista-criativos", "criador-video", "criador-imagem", "cfo"];
 const ordem = (a, b) => (ORDEM.indexOf(a.id) < 0 ? 99 : ORDEM.indexOf(a.id)) - (ORDEM.indexOf(b.id) < 0 ? 99 : ORDEM.indexOf(b.id));
 const ELAS = ["Lia", "Nina", "Clara", "Íris", "Dora", "Bia", "Central"];
@@ -472,11 +477,19 @@ async function abrirDocumento(id, titulo) {
 function abrirTexto(titulo, sub, texto) { const f = abrirFolha(titulo); const c = el("div", "cartao"); if (sub) { const r = el("div", "rot", sub); r.style.marginBottom = "8px"; c.append(r); } c.append(textoRico(texto)); f.append(c); }
 
 // ---------- o resumo: montado dos números do painel (não é texto de agente); pode ser ouvido
+// a leitura ao vivo vale por 6 minutos; mais velha que isso, a tela volta a mostrar o último dia fechado
+function vivoAgora() { return V && V.hoje && Date.now() - new Date(V.lido_em_utc).getTime() < 360000 ? V : null; }
 function montarResumo(p) {
   const h = new Date().getHours(), n = p.numeros, partes = [], fala = [];
   const sauda = h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   partes.push([sauda + ". "]); fala.push(sauda + ".");
-  if (n) {
+  const v = vivoAgora();
+  if (v) {
+    const h1 = v.hoje, o = v.ontem;
+    partes.push(["Hoje a loja está com "], [dinheiro(Math.abs(h1.lucro)), true], [(h1.lucro < 0 ? " de prejuízo" : " de lucro") + " até agora: " + numero(h1.pedidos) + (h1.pedidos === 1 ? " pedido e " : " pedidos e ") + dinheiro(h1.anuncio) + " de anúncio. "]);
+    fala.push(`Hoje a loja está com ${Math.round(Math.abs(h1.lucro))} dólares de ${h1.lucro < 0 ? "prejuízo" : "lucro"} até agora, com ${h1.pedidos} pedidos e ${Math.round(h1.anuncio)} dólares de anúncio.`);
+    if (o) { partes.push([o.lucro < 0 ? "Ontem perdeu " : "Ontem fechou com "], [dinheiro(Math.abs(o.lucro)), true], [". "]); fala.push(`Ontem ${o.lucro < 0 ? "perdeu" : "fechou com"} ${Math.round(Math.abs(o.lucro))} dólares.`); }
+  } else if (n) {
     const verbo = n.lucro < 0 ? "perdeu " : "lucrou ";
     partes.push(["No dia " + dia(n.dia) + " a loja " + verbo], [dinheiro(Math.abs(n.lucro)), true], [", com " + dinheiro(n.anuncio) + " de anúncio e " + numero(n.pedidos) + " pedidos. "]);
     fala.push(`No dia ${Number(n.dia.slice(8))} a loja ${verbo}${Math.round(Math.abs(n.lucro))} dólares, com ${Math.round(n.anuncio)} dólares de anúncio e ${n.pedidos} pedidos.`);
@@ -521,16 +534,30 @@ function desenharHoje() {
   const R = montarResumo(p), cr = el("div", "cartao"), rr = el("div", "resumo"), ft = el("div", "fala");
   junta(rr, el("div", "orbe"), ft); cr.append(rr);
   if (window.speechSynthesis) { const b = el("button", "mais", "Ouvir"); b.addEventListener("click", () => ouvir(b, R.fala)); cr.append(b); }
-  A.append(cr); escreverResumo(ft, R.partes, R.fala !== resumoDito); resumoDito = R.fala;
+  A.append(cr); escreverResumo(ft, R.partes, !resumoDito); resumoDito = R.fala;          // o texto se escreve sozinho só na primeira vez
 
-  // 1) o núcleo: lucro do último dia fechado
-  const n = p.numeros, cn = el("div", "cartao");
-  if (n) {
-    const melhor = Math.max(...p.serie.map((d) => Math.abs(d.lucro || 0)), 1), linha = el("div", "painel-nucleo"), le = el("div", "leituras");
-    [["Gasto em anúncio", dinheiro(n.anuncio)], ["Vendas", dinheiro(n.receita)], ["Pedidos", numero(n.pedidos)], ["Retorno", numero(n.roas_real, 2)]].forEach(([r, v]) => le.append(junta(el("div", "leitura"), el("div", "rot", r), el("b", "num", v))));
-    junta(linha, nucleo(dinheiro(n.lucro), "Lucro · " + dia(n.dia), Math.abs(n.lucro) / melhor, n.lucro < 0), le); cn.append(linha);
-    if (p.serie.length > 1) { cn.append(barras(p.serie, true)); cn.append(junta(el("div", "eixo"), el("span", "", dia(p.serie[0].dia)), el("span", "", "lucro por dia"), el("span", "", dia(p.serie[p.serie.length - 1].dia)))); }
-    if (n.avisos && n.avisos.length) { const b = el("button", "mais", "O que ficou de fora desta conta"); b.addEventListener("click", () => abrirTexto("O que ficou de fora", "Lucro do dia " + dia(n.dia), n.avisos.map((a) => "- " + a).join("\n"))); cn.append(b); }
+  // 1) o núcleo: o lucro de HOJE, ao vivo (Meta e Shopify lidas na hora); sem leitura ao vivo, mostra o último dia fechado
+  const n = p.numeros, cn = el("div", "cartao"), v = vivoAgora();
+  if (v || n) {
+    const d = v ? v.hoje : n, serie = p.serie.slice(), hm = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (v) for (const x of [v.ontem, v.hoje]) if (x && !serie.some((s) => s.dia === x.dia)) serie.push(x);
+    const melhor = Math.max(...serie.map((s) => Math.abs(s.lucro || 0)), 1), linha = el("div", "painel-nucleo"), le = el("div", "leituras");
+    [["Gasto em anúncio", dinheiro(d.anuncio)], ["Vendas", dinheiro(d.receita)], ["Pedidos", numero(d.pedidos)], ["Retorno", d.roas_real === null || d.roas_real === undefined ? "sem dado" : numero(d.roas_real, 2)]]
+      .forEach(([r, x]) => le.append(junta(el("div", "leitura"), el("div", "rot", r), el("b", "num", x))));
+    junta(linha, nucleo(dinheiro(d.lucro), v ? "Hoje · ao vivo" : "Lucro · " + dia(d.dia), Math.abs(d.lucro) / melhor, d.lucro < 0), le); cn.append(linha);
+    if (v) {
+      cn.append(junta(el("div", "vivo"), el("i"), el("span", "", `Ao vivo · lido às ${hm(v.lido_em_utc)} · o dia da conta começou às ${hm(v.hoje.comecou_em_utc)}`)));
+      if (v.ontem) cn.append(junta(el("div", "ontem"), junta(el("div"), el("div", "rot", "Ontem · " + dia(v.ontem.dia)), el("div", "s", `${numero(v.ontem.pedidos)} pedidos · anúncio ${dinheiro(v.ontem.anuncio)} · retorno ${v.ontem.roas_real ? numero(v.ontem.roas_real, 2) : "sem dado"}`)),
+        el("div", "v num " + (v.ontem.lucro < 0 ? "ruim" : "bom"), dinheiro(v.ontem.lucro))));
+    }
+    if (serie.length > 1) { cn.append(barras(serie, true)); cn.append(junta(el("div", "eixo"), el("span", "", dia(serie[0].dia)), el("span", "", v ? "lucro por dia · a última é hoje" : "lucro por dia"), el("span", "", dia(serie[serie.length - 1].dia)))); }
+    const b = el("button", "mais", "Como esta conta é feita");
+    b.addEventListener("click", () => abrirTexto("Como o lucro é calculado", v ? "Hoje, ao vivo" : "Lucro do dia " + dia(d.dia), (v ? [
+      "- **Vendas:** pedidos pagos da Shopify, lidos na hora.", "- **Anúncio:** gasto da Meta, lido na hora.",
+      `- **Custos:** ${numero(v.regra.custo_pct_da_venda, 0)}% da venda, a mesma regra do dia fechado (produto, brinde, frete e taxa).`,
+      `- **Dia:** é o dia da conta de anúncio. O de hoje começou às ${hm(v.hoje.comecou_em_utc)} no seu horário.`,
+      "- **Atualização:** o site lê de novo a cada minuto.", "- **De fora:** " + v.de_fora] : (n.avisos && n.avisos.length ? n.avisos.map((a) => "- " + a) : ["- Nada ficou de fora."])).join("\n")));
+    cn.append(b);
   } else cn.append(el("div", "vazio", "Ainda não há dia fechado com dados."));
   A.append(cn);
 
@@ -824,10 +851,12 @@ function irPara(nova) {
 function mostrarEntrada() { document.documentElement.classList.remove("logado"); pararGravacao(true); clearInterval(relogio); clearInterval(espera); if (window.speechSynthesis) window.speechSynthesis.cancel(); $("dentro").hidden = true; $("abas").hidden = true; $("escrever").hidden = true; $("entrada").hidden = false; setTimeout(() => $("codigo").focus(), 50); }
 async function carregar() {
   try {
-    const p = await chamar("painel");
+    const [p, v] = await Promise.all([chamar("painel"), chamar("aovivo").catch(() => null)]);
+    if (v && v.ok) V = v;
     if (!p.ok) return;
     P = p; $("quando").textContent = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     desenharHoje(); desenharEquipe(); if (aba === "conversa" || largo()) desenharPara();
+    setTimeout(() => document.documentElement.classList.add("ja-entrou"), 900);
   } catch { /* sem conexão: fica o que já estava na tela */ }
 }
 async function abrir() {
