@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#03070d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://uwgbjrwaveemlpvypqmy.supabase.co; img-src data: https://uwgbjrwaveemlpvypqmy.supabase.co; media-src https://uwgbjrwaveemlpvypqmy.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Central</title>
+<style>
+/* Central da equipe, versão 3: painel de comando (pedido do dono em 28/11/2026: "futurístico, bonito").
+   Desenho próprio: fundo escuro com grade, vidro, linhas e anéis de luz ciano, rótulos em letra de máquina.
+   Regras que não mudam: uma coluna de celular; texto de leitura em tamanho normal e sem caixa alta; nada de fora é carregado;
+   tudo o que vem da equipe entra como TEXTO, nunca como marcação; quem pede menos movimento não vê animação. */
+:root {
+  --fundo: #03070d; --vidro: rgba(9, 22, 34, .78); --vidro2: rgba(14, 32, 48, .9);
+  --luz: #4be3ff; --luz2: #9befff; --linha: rgba(75, 227, 255, .2); --linha2: rgba(75, 227, 255, .5);
+  --tinta: #dcf4fb; --suave: #84a8b8; --bom: #3dffb0; --ruim: #ff6b7f; --alerta: #ffbe55;
+  --brilho: 0 0 14px rgba(75, 227, 255, .35);
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--fundo); }
+/* O fundo fica no próprio corpo da página (sem camada atrás do conteúdo): grade fina e um clarão no alto. */
+body { margin: 0; min-height: 100vh; color: var(--tinta); font: 15.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--fundo);
+  background-image: radial-gradient(120% 460px at 50% -80px, rgba(40, 150, 210, .30), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(75, 227, 255, .035) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgba(75, 227, 255, .035) 0 1px, transparent 1px 32px);
+  background-repeat: no-repeat, repeat, repeat; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--luz2); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: rgba(75, 227, 255, .35) transparent; }
+[hidden] { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+.app { max-width: 640px; margin: 0 auto; min-height: 100vh; padding: 0 14px calc(92px + env(safe-area-inset-bottom)); }
+
+/* topo */
+header.topo { position: sticky; top: 0; z-index: 5; padding: calc(10px + env(safe-area-inset-top)) 0 10px; display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(180deg, rgba(3, 7, 13, .96) 60%, rgba(3, 7, 13, 0)); }
+.marca { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
+.marca .pulso { width: 9px; height: 9px; border-radius: 50%; background: var(--bom); box-shadow: 0 0 10px var(--bom); animation: pulsa 2.4s ease-in-out infinite; flex: none; }
+.marca h1 { margin: 0; font: 700 15px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--luz2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.marca .quando { font: 11px/1 var(--mono); color: var(--suave); letter-spacing: .08em; white-space: nowrap; }
+.liso { background: none; border: 1px solid var(--linha); padding: 7px 10px; color: var(--luz2); font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; border-radius: 6px; }
+.liso:active { background: rgba(75, 227, 255, .12); }
+
+/* títulos de seção */
+h2 { display: flex; align-items: center; gap: 10px; margin: 24px 0 10px; font: 700 11.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--luz); }
+h2::before { content: ""; width: 3px; height: 13px; background: var(--luz); box-shadow: var(--brilho); }
+h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--linha2), transparent); }
+h2 .n { color: var(--suave); letter-spacing: .1em; }
+
+/* painéis */
+.cartao { position: relative; background: var(--vidro); border: 1px solid var(--linha); border-radius: 10px; padding: 14px; margin: 0 0 10px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cartao::before, .cartao::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; }
+.cartao::before { top: -1px; left: -1px; border-top: 2px solid var(--luz); border-left: 2px solid var(--luz); border-radius: 10px 0 0 0; }
+.cartao::after { bottom: -1px; right: -1px; border-bottom: 2px solid var(--luz); border-right: 2px solid var(--luz); border-radius: 0 0 10px 0; }
+.cartao.toca { cursor: pointer; transition: border-color .2s, background .2s; }
+.cartao.toca:active { background: var(--vidro2); border-color: var(--linha2); }
+.cartao.aviso { border-color: rgba(255, 190, 85, .4); background: rgba(40, 28, 8, .7); }
+.cartao.aviso::before, .cartao.aviso::after { border-color: var(--alerta); }
+.cartao.aviso .t { color: var(--alerta); }
+.cartao.pede { border-color: var(--linha2); box-shadow: var(--brilho); }
+.t { font-weight: 700; }
+.s { color: var(--suave); font-size: 14px; }
+.p { font-size: 12.5px; color: var(--suave); }
+.bom { color: var(--bom); } .ruim { color: var(--ruim); }
+.rot { font: 600 10.5px/1.2 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--suave); }
+.linha { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--linha); font-size: 15px; }
+.linha:first-child { border-top: 0; padding-top: 0; }
+.linha .dir { font-weight: 600; text-align: right; }
+.vazio { color: var(--suave); font-size: 14px; padding: 6px 2px; }
+.corta { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* resumo falado */
+.resumo { display: flex; gap: 12px; align-items: flex-start; }
+.orbe { width: 34px; height: 34px; flex: none; border-radius: 50%; margin-top: 2px; background: radial-gradient(circle at 35% 30%, #d9fbff, var(--luz) 38%, #0a5d7a 72%, transparent 74%); box-shadow: 0 0 18px rgba(75, 227, 255, .7); animation: respira 3.2s ease-in-out infinite; }
+.resumo .fala { flex: 1; min-height: 66px; font-size: 16px; }
+.resumo .fala b { color: var(--luz2); font-weight: 600; }
+.cursor::after { content: "▍"; color: var(--luz); animation: pisca 1s steps(1) infinite; margin-left: 2px; }
+
+/* núcleo: o lucro do dia dentro dos anéis */
+.painel-nucleo { display: flex; gap: 14px; align-items: center; }
+.nucleo { position: relative; width: 158px; height: 158px; flex: none; }
+.nucleo svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.nucleo circle { fill: none; }
+.anel-fora { stroke: var(--luz); stroke-width: 1; stroke-dasharray: 2 7; opacity: .6; transform-origin: 80px 80px; animation: gira 44s linear infinite; }
+.anel-meio { stroke: var(--luz); stroke-width: 1.5; stroke-dasharray: 60 22 8 22; opacity: .35; transform-origin: 80px 80px; animation: gira 26s linear infinite reverse; }
+.trilho { stroke: rgba(75, 227, 255, .13); stroke-width: 7; }
+.arco { stroke: var(--luz); stroke-width: 7; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(75, 227, 255, .9)); transition: stroke-dasharray 1.4s cubic-bezier(.2, .8, .2, 1); }
+.arco.neg { stroke: var(--ruim); filter: drop-shadow(0 0 6px rgba(255, 107, 127, .9)); }
+.anel-dentro { stroke: var(--luz); stroke-width: 6; stroke-dasharray: 1 9.47; opacity: .32; }
+.nucleo .meio { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 3px; }
+.nucleo .val { font: 800 25px/1 system-ui, sans-serif; letter-spacing: -.02em; text-shadow: 0 0 18px rgba(75, 227, 255, .55); }
+.leituras { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.leitura { border-left: 2px solid var(--linha2); padding-left: 10px; }
+.leitura b { display: block; font-size: 17px; font-weight: 700; line-height: 1.2; }
+
+/* barras */
+.barras { display: flex; align-items: flex-end; gap: 3px; height: 78px; margin-top: 14px; padding-top: 4px; border-bottom: 1px solid var(--linha2); background: repeating-linear-gradient(0deg, transparent 0 25px, rgba(75, 227, 255, .07) 25px 26px); }
+.barras i { flex: 1; min-height: 2px; background: linear-gradient(180deg, var(--luz), rgba(75, 227, 255, .25)); border-radius: 2px 2px 0 0; opacity: .8; }
+.barras i.neg { background: linear-gradient(180deg, var(--ruim), rgba(255, 107, 127, .25)); }
+.barras i.ult { opacity: 1; box-shadow: 0 0 10px rgba(75, 227, 255, .8); }
+.eixo { display: flex; justify-content: space-between; font: 10.5px/1 var(--mono); letter-spacing: .08em; color: var(--suave); margin-top: 6px; text-transform: uppercase; }
+.quatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.quatro div { border: 1px solid var(--linha); border-radius: 6px; padding: 8px 4px; text-align: center; background: rgba(75, 227, 255, .04); }
+.quatro b { display: block; font-size: 15px; } .quatro span { font: 9.5px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+.grande { font: 800 34px/1.1 system-ui, sans-serif; letter-spacing: -.02em; text-shadow: 0 0 18px rgba(75, 227, 255, .35); }
+
+/* quem */
+.quem { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bola { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; font: 800 15px/1 var(--mono); color: var(--luz2);
+  background: radial-gradient(circle, rgba(75, 227, 255, .22), rgba(75, 227, 255, .04) 70%); border: 1px solid var(--linha2); box-shadow: inset 0 0 10px rgba(75, 227, 255, .25); }
+.bola::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px dashed rgba(75, 227, 255, .35); }
+.quem .n { font-weight: 700; line-height: 1.2; } .quem .c { font: 10.5px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+.quem .h { margin-left: auto; font: 10.5px/1 var(--mono); letter-spacing: .06em; color: var(--suave); white-space: nowrap; text-transform: uppercase; }
+.etq { display: inline-block; font: 600 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 4px 7px; border-radius: 4px; border: 1px solid var(--linha2); color: var(--luz2); margin: 0 4px 4px 0; background: rgba(75, 227, 255, .07); }
+.etq.cz { border-color: var(--linha); color: var(--suave); background: none; } .etq.vm { border-color: rgba(255, 107, 127, .5); color: var(--ruim); background: rgba(255, 107, 127, .08); }
+.etq.am { border-color: rgba(255, 190, 85, .5); color: var(--alerta); background: rgba(255, 190, 85, .08); } .etq.vd { border-color: rgba(61, 255, 176, .5); color: var(--bom); background: rgba(61, 255, 176, .07); }
+
+/* botões */
+.botoes { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.bt { border: 1px solid var(--linha2); background: rgba(75, 227, 255, .06); color: var(--luz2); border-radius: 7px; padding: 11px 15px; font-weight: 700; font-size: 14.5px; min-height: 44px; transition: background .15s, box-shadow .15s; }
+.bt:active { background: rgba(75, 227, 255, .18); }
+.bt.sim { background: linear-gradient(180deg, #5fe9ff, #22b8dc); border-color: #8ff2ff; color: #02222c; box-shadow: var(--brilho); }
+.bt.nao { border-color: rgba(255, 107, 127, .55); color: var(--ruim); background: rgba(255, 107, 127, .06); }
+.bt:disabled { opacity: .45; }
+.mais { background: none; border: 0; color: var(--luz); font: 600 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 10px 0 2px; }
+.mais::after { content: " ›"; }
+
+/* abas */
+nav.abas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: rgba(4, 12, 20, .92); border-top: 1px solid var(--linha2); padding-bottom: env(safe-area-inset-bottom); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 -8px 24px rgba(0, 0, 0, .5); }
+nav.abas > div { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+nav.abas button { position: relative; background: none; border: 0; padding: 9px 4px 9px; color: var(--suave); display: grid; justify-items: center; gap: 4px; font: 600 9.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+nav.abas svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+nav.abas button.on { color: var(--luz); text-shadow: 0 0 10px rgba(75, 227, 255, .7); }
+nav.abas button.on svg { filter: drop-shadow(0 0 6px rgba(75, 227, 255, .8)); }
+nav.abas button.on::before { content: ""; position: absolute; top: -1px; left: 26%; right: 26%; height: 2px; background: var(--luz); box-shadow: var(--brilho); }
+nav.abas .ponto { position: absolute; top: 4px; left: calc(50% + 8px); min-width: 17px; height: 17px; border-radius: 9px; background: var(--alerta); color: #1d1200; font: 800 10.5px/17px var(--mono); padding: 0 4px; letter-spacing: 0; box-shadow: 0 0 10px rgba(255, 190, 85, .7); }
+
+/* entrada */
+.entrada { max-width: 380px; margin: 0 auto; padding-top: 9vh; text-align: center; }
+.entrada .nucleo { margin: 0 auto 18px; }
+.entrada h1 { font: 700 20px/1 var(--mono); letter-spacing: .34em; text-transform: uppercase; margin: 0 0 10px; color: var(--luz2); text-shadow: var(--brilho); }
+.entrada input { width: 100%; margin-top: 18px; padding: 14px; font: 600 19px/1 var(--mono); letter-spacing: .14em; text-align: center; text-transform: uppercase; border: 1px solid var(--linha2); border-radius: 8px; background: rgba(75, 227, 255, .05); color: var(--tinta); }
+.entrada input::placeholder { color: var(--suave); letter-spacing: .2em; }
+.entrada .bt { width: 100%; margin-top: 10px; }
+.erro { color: var(--ruim); font-size: 14px; min-height: 20px; margin-top: 8px; }
+
+/* conversa */
+.conversa { display: flex; flex-direction: column; gap: 9px; padding-bottom: 160px; }
+.fala-c { max-width: 88%; padding: 10px 12px; border-radius: 3px 12px 12px 12px; background: var(--vidro); border: 1px solid var(--linha); border-left: 2px solid var(--luz); align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+.fala-c.eu { align-self: flex-end; border-radius: 12px 3px 12px 12px; background: rgba(75, 227, 255, .13); border: 1px solid var(--linha2); border-right: 2px solid var(--luz2); }
+.fala-c .de { font: 700 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--luz); margin-bottom: 5px; }
+.fala-c .hora { font: 10px/1 var(--mono); letter-spacing: .06em; color: var(--suave); margin-top: 6px; }
+.fala-c.eu .hora { text-align: right; }
+.pensando { align-self: flex-start; display: flex; align-items: center; gap: 8px; color: var(--suave); font: 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 6px 2px; }
+.pensando i { width: 6px; height: 6px; border-radius: 50%; background: var(--luz); box-shadow: var(--brilho); animation: pulsa 1.2s ease-in-out infinite; }
+.pensando i:nth-child(2) { animation-delay: .2s; } .pensando i:nth-child(3) { animation-delay: .4s; }
+.escrever { position: fixed; left: 0; right: 0; bottom: calc(57px + env(safe-area-inset-bottom)); z-index: 6; background: rgba(4, 12, 20, .94); border-top: 1px solid var(--linha); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.escrever .dentro { max-width: 640px; margin: 0 auto; padding: 9px 14px 10px; }
+.para { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 9px; scrollbar-width: none; }
+.para::-webkit-scrollbar { display: none; }
+.para button { flex: none; border: 1px solid var(--linha); background: none; border-radius: 5px; padding: 7px 11px; font: 600 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
+.para button.on { border-color: var(--luz); color: var(--luz); background: rgba(75, 227, 255, .1); box-shadow: var(--brilho); }
+.campo { display: flex; gap: 8px; align-items: flex-end; }
+.campo textarea { flex: 1; resize: none; border: 1px solid var(--linha2); border-radius: 8px; padding: 11px 12px; background: rgba(75, 227, 255, .05); max-height: 130px; min-height: 46px; color: var(--tinta); }
+.campo textarea::placeholder { color: var(--suave); }
+
+/* folha de detalhe */
+.veu { position: fixed; inset: 0; z-index: 20; background: rgba(1, 4, 8, .72); display: flex; align-items: flex-end; justify-content: center; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.folha { background: #050c14; width: 100%; max-width: 640px; max-height: 93vh; overflow: auto; border-radius: 14px 14px 0 0; border-top: 1px solid var(--linha2); box-shadow: 0 -10px 40px rgba(75, 227, 255, .18); padding: 12px 14px calc(26px + env(safe-area-inset-bottom)); animation: abre .28s cubic-bezier(.2, .8, .2, 1); }
+.folha .cab { display: flex; align-items: center; gap: 10px; position: sticky; top: -12px; background: #050c14; padding: 10px 0; z-index: 1; border-bottom: 1px solid var(--linha); margin-bottom: 12px; }
+.folha .cab h3 { margin: 0; font: 700 13px/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--luz2); flex: 1; }
+.texto { font-size: 15px; overflow-wrap: anywhere; }
+.texto p { margin: 0 0 10px; } .texto p:last-child { margin-bottom: 0; } .texto ul { margin: 0 0 10px; padding-left: 20px; } .texto li { margin-bottom: 4px; } .texto li::marker { color: var(--luz); }
+.texto b { color: var(--luz2); }
+.texto h4 { margin: 14px 0 6px; font: 700 11.5px/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--luz); }
+.texto .tab { overflow-x: auto; margin: 0 0 10px; } .texto table { border-collapse: collapse; font-size: 13px; } .texto td { border: 1px solid var(--linha); padding: 5px 8px; text-align: left; white-space: nowrap; }
+.texto tr:first-child td { color: var(--luz2); font: 600 10.5px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; background: rgba(75, 227, 255, .06); }
+
+/* trilha de passos */
+ol.passos { list-style: none; margin: 0; padding: 0 0 0 4px; counter-reset: p; }
+ol.passos li { position: relative; padding: 0 0 14px 28px; font-size: 15px; counter-increment: p; }
+ol.passos li:last-child { padding-bottom: 0; }
+ol.passos li::before { content: counter(p, decimal-leading-zero); position: absolute; left: -4px; top: 1px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 9.5px/1 var(--mono); color: var(--luz2); border: 1px solid var(--linha2); background: #06131d; box-shadow: var(--brilho); z-index: 1; }
+ol.passos li::after { content: ""; position: absolute; left: 6.5px; top: 24px; bottom: -1px; width: 1px; background: linear-gradient(180deg, var(--linha2), var(--linha)); }
+ol.passos li:last-child::after { display: none; }
+ol.passos li.falhou { color: var(--ruim); } ol.passos li.falhou::before { border-color: var(--ruim); color: var(--ruim); box-shadow: 0 0 10px rgba(255, 107, 127, .5); }
+
+/* galeria e peças */
+.galeria { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.galeria figure { position: relative; margin: 0; background: var(--vidro); border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
+.galeria img, .galeria video { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; background: #06131d; }
+.galeria figcaption { padding: 8px 9px 6px; font-size: 12.5px; }
+.galeria figcaption .rot { margin-bottom: 4px; color: var(--luz2); }
+.peca { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--linha); }
+.peca:first-child { border-top: 0; padding-top: 0; }
+.peca .n { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; } .peca .v { font-weight: 800; text-align: right; }
+.peca .d { font: 10.5px/1.4 var(--mono); letter-spacing: .06em; color: var(--suave); grid-column: 1 / -1; text-transform: uppercase; }
+.rodape { font: 10.5px/1.6 var(--mono); letter-spacing: .08em; color: var(--suave); text-transform: uppercase; padding: 10px 2px; }
+
+/* microfone */
+.bt.mic { width: 46px; padding: 0; display: grid; place-items: center; flex: none; }
+.bt.mic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bt.mic.gravando { width: auto; padding: 0 12px; border-color: var(--ruim); color: var(--ruim); background: rgba(255, 107, 127, .12); box-shadow: 0 0 16px rgba(255, 107, 127, .5); font: 700 13px/1 var(--mono); letter-spacing: .08em; animation: pulsa 1.2s ease-in-out infinite; }
+.bt.mic.ocupado { opacity: .55; }
+.dica { font: 10.5px/1.4 var(--mono); letter-spacing: .08em; color: var(--suave); text-transform: uppercase; margin-top: 6px; }
+.dica:empty { display: none; }
+
+/* no celular as colunas empilham; no computador viram grade */
+.grade { display: block; }
+nav.abas > .trilho-marca { display: none; }
+
+/* ---------- COMPUTADOR: trilho à esquerda, painéis no meio, conversa sempre aberta à direita ---------- */
+@media (min-width: 1100px) {
+  .logado .app { max-width: none; margin: 0; padding: 0 444px 40px 244px; }
+  .logado #dentro { max-width: 1180px; margin: 0 auto; }
+  .logado header.topo { padding-top: 16px; }
+  .logado nav.abas { top: 0; bottom: 0; right: auto; width: 220px; border-top: 0; border-right: 1px solid var(--linha2); padding: 18px 12px; box-shadow: 8px 0 24px rgba(0, 0, 0, .4); display: flex; flex-direction: column; gap: 16px; }
+  .logado nav.abas[hidden] { display: none !important; }
+  .logado nav.abas > div { display: flex; flex-direction: column; gap: 6px; max-width: none; margin: 0; }
+  .logado nav.abas > .trilho-marca { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 6px 8px 16px; border-bottom: 1px solid var(--linha); font: 700 15px/1 var(--mono); letter-spacing: .26em; text-transform: uppercase; color: var(--luz2); text-shadow: var(--brilho); }
+  .logado .trilho-marca .orbe { width: 26px; height: 26px; margin: 0; }
+  .logado nav.abas button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 12px 10px; border-radius: 8px; font-size: 11.5px; letter-spacing: .16em; border: 1px solid transparent; }
+  .logado nav.abas button.on { background: rgba(75, 227, 255, .09); border-color: var(--linha2); }
+  .logado nav.abas button.on::before { top: 22%; bottom: 22%; left: -13px; right: auto; width: 3px; height: auto; }
+  .logado nav.abas .ponto { position: static; margin-left: auto; }
+  .logado nav.abas button[data-aba="conversa"] { display: none; }
+  .logado #conversa, .logado #conversa[hidden] { display: block !important; position: fixed; top: 0; right: 0; bottom: 0; width: 420px; overflow-y: auto; padding: 62px 16px 170px; border-left: 1px solid var(--linha2); background: rgba(4, 12, 20, .92); z-index: 4; }
+  .logado #conversa::before { content: "Conversa com a equipe"; position: fixed; top: 0; right: 0; width: 420px; padding: 22px 16px 16px; font: 700 12px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--luz); background: linear-gradient(180deg, #040c14 72%, rgba(4, 12, 20, 0)); z-index: 1; }
+  .logado .conversa { padding-bottom: 0; }
+  .logado .escrever, .logado .escrever[hidden] { display: block !important; left: auto; right: 0; bottom: 0; width: 420px; border-left: 1px solid var(--linha2); z-index: 5; }
+  .logado .escrever .dentro { max-width: none; padding: 10px 16px 14px; }
+  .logado #hoje.duas { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(360px, 6fr); gap: 0 22px; align-items: start; }
+  .logado #hoje .ca { grid-column: 1; grid-row: 1; } .logado #hoje .cb { grid-column: 2; grid-row: 1 / span 2; } .logado #hoje .cc { grid-column: 1; grid-row: 2; }
+  .logado #hoje .cb > h2:first-child { margin-top: 0; }
+  .logado #resultados.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; align-items: start; }
+  .logado #resultados.duas > div > h2:first-child { margin-top: 0; }
+  .logado .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 14px; align-items: start; }
+  .logado .galeria { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .logado .nucleo { width: 188px; height: 188px; } .logado .nucleo .val { font-size: 30px; }
+  .logado .veu { align-items: center; padding: 24px 444px 24px 244px; }
+  .logado .folha { max-width: 780px; max-height: 88vh; border-radius: 14px; border: 1px solid var(--linha2); }
+}
+
+@keyframes gira { to { transform: rotate(360deg); } }
+@keyframes pulsa { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+@keyframes respira { 0%, 100% { box-shadow: 0 0 14px rgba(75, 227, 255, .55); transform: scale(1); } 50% { box-shadow: 0 0 26px rgba(75, 227, 255, .95); transform: scale(1.06); } }
+@keyframes pisca { 50% { opacity: 0; } }
+@keyframes abre { from { transform: translateY(40px); opacity: 0; } }
+@keyframes entra { from { transform: translateY(10px); } }
+main .cartao, main h2, main .galeria { animation: entra .4s ease; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* página em segundo plano não anima: sem isto, o que entra com animação ficaria invisível até a aba voltar */
+.parado *, .parado *::before, .parado *::after { animation: none !important; transition: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <section id="entrada" class="entrada" hidden>
+    <div class="nucleo" aria-hidden="true"><svg viewBox="0 0 160 160"><circle class="anel-fora" cx="80" cy="80" r="74"/><circle class="anel-meio" cx="80" cy="80" r="66"/><circle class="trilho" cx="80" cy="80" r="56"/><circle class="anel-dentro" cx="80" cy="80" r="44"/></svg><div class="meio"><div class="orbe" style="width:46px;height:46px;margin:0"></div></div></div>
+    <h1>Central</h1>
+    <div class="s">Para entrar, escreva <b>site</b> no grupo da equipe e digite aqui o código que a Central mandar.</div>
+    <input id="codigo" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="código" aria-label="Código de acesso">
+    <button class="bt sim" id="entrar">Entrar</button>
+    <div class="erro" id="erroEntrada" role="alert"></div>
+  </section>
+
+  <div id="dentro" hidden>
+    <header class="topo">
+      <div class="marca"><span class="pulso" aria-hidden="true"></span><h1 id="titulo">Central</h1><span class="quando" id="quando"></span></div>
+      <button class="liso" id="atualizar">Atualizar</button>
+      <button class="liso" id="sair">Sair</button>
+    </header>
+    <main id="hoje"></main>
+    <main id="equipe" hidden></main>
+    <main id="conversa" hidden><div class="conversa" id="falas"></div></main>
+    <main id="resultados" hidden></main>
+  </div>
+</div>
+
+<div class="escrever" id="escrever" hidden>
+  <div class="dentro">
+    <div class="para" id="para" role="group" aria-label="Para quem"></div>
+    <div class="campo">
+      <textarea id="msg" rows="1" maxlength="2000" placeholder="Escreva para a equipe" aria-label="Mensagem"></textarea>
+      <button class="bt mic" id="mic" type="button" aria-label="Gravar áudio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg></button>
+      <button class="bt sim" id="enviar">Enviar</button>
+    </div>
+    <div class="dica" id="dicaMsg" aria-live="polite"></div>
+    <div class="erro" id="erroMsg" role="alert" style="min-height:0"></div>
+  </div>
+</div>
+
+<nav class="abas" id="abas" hidden><div class="trilho-marca"><span class="orbe" aria-hidden="true"></span>Central</div><div>
+  <button data-aba="hoje" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>Hoje<span class="ponto" id="pontoHoje" hidden></span></button>
+  <button data-aba="equipe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.6c2.5.2 4.1 1.7 4.6 4.4"/></svg>Equipe</button>
+  <button data-aba="conversa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H10l-4.5 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.8h5"/></svg>Conversa</button>
+  <button data-aba="resultados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17"/><path d="M6.5 20v-6M11 20V8.5M15.5 20v-9M20 20V4.5"/></svg>Resultados</button>
+</div></nav>
+
+<div class="veu" id="veu" hidden><div class="folha" id="folha" role="dialog" aria-modal="true"></div></div>
+
+<script>
+"use strict";
+const API = "https://uwgbjrwaveemlpvypqmy.supabase.co/functions/v1/site/";
+const $ = (id) => document.getElementById(id);
+const guarda = { ler() { try { return localStorage.getItem("sessao") || ""; } catch { return ""; } }, por(v) { try { v ? localStorage.setItem("sessao", v) : localStorage.removeItem("sessao"); } catch { /* sem armazenamento: a sessão dura só esta aba */ } } };
+let sessao = guarda.ler(), P = null, aba = "hoje", para = "direcao", espera = 0, relogio = 0, ultimaConversa = "", aguardando = false, resumoDito = "", escrevendo = 0;
+const ORDEM = ["direcao", "gestor-trafego", "analista-criativos", "criador-video", "criador-imagem", "cfo"];
+const ordem = (a, b) => (ORDEM.indexOf(a.id) < 0 ? 99 : ORDEM.indexOf(a.id)) - (ORDEM.indexOf(b.id) < 0 ? 99 : ORDEM.indexOf(b.id));
+const ELAS = ["Lia", "Nina", "Clara", "Íris", "Dora", "Bia", "Central"];
+const artigo = (nome) => (ELAS.includes(nome) ? "a " : "o ") + nome;
+const calmo = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const semMovimento = /[?&]parado=1(&|$)/.test(location.search);          // endereço com ?parado=1 desliga as animações
+const parado = () => calmo || semMovimento || document.hidden;          // sem movimento: quem pediu menos animação, ou página em segundo plano
+const marcarParado = () => document.documentElement.classList.toggle("parado", semMovimento || document.hidden);
+marcarParado();
+const telaLarga = window.matchMedia("(min-width: 1100px)");
+const largo = () => telaLarga.matches;          // tela de computador: trilho à esquerda e conversa sempre aberta à direita
+const ICONE_MIC = $("mic").firstElementChild.cloneNode(true);
+
+// ---------- pequenos ajudantes: tudo entra como TEXTO
+function el(tag, cls, texto) { const e = document.createElement(tag); if (cls) e.className = cls; if (texto !== undefined && texto !== null) e.textContent = String(texto); return e; }
+function junta(pai, ...filhos) { for (const f of filhos) if (f) pai.append(f); return pai; }
+function svg(tag, attrs) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k of Object.keys(attrs || {})) e.setAttribute(k, attrs[k]); return e; }
+const dinheiro = (v, casas = 0) => v === null || v === undefined || Number.isNaN(Number(v)) ? "sem dado" : (Number(v) < 0 ? "−" : "") + "US$" + Math.abs(Number(v)).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const numero = (v, casas = 0) => v === null || v === undefined ? "sem dado" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const dia = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "")); return m ? `${m[3]}/${m[2]}` : ""; };
+function ha(iso) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (!Number.isFinite(s)) return "";
+  if (s < 90) return "agora";
+  if (s < 3600) return `há ${Math.round(s / 60)} min`;
+  if (s < 86400) return `há ${Math.round(s / 3600)} h`;
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+const hora = (iso) => { const d = new Date(iso), hoje = new Date(); const h = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === hoje.toDateString() ? h : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + h; };
+function secao(texto, n) { const h = el("h2", "", texto); if (n !== undefined && n !== null) h.append(el("span", "n", String(n).padStart(2, "0"))); return h; }
+
+async function chamar(rota, corpo) {
+  const r = await fetch(API + rota, { method: "POST", cache: "no-store", headers: { "content-type": "application/json", ...(rota === "entrar" ? {} : { "x-sessao": sessao }) }, body: JSON.stringify(corpo || {}) });
+  const j = await r.json().catch(() => ({ ok: false, erro: "resposta estranha" }));
+  if (r.status === 401 && rota !== "entrar") { sessao = ""; guarda.por(""); mostrarEntrada(); throw new Error("entre de novo"); }
+  return j;
+}
+
+// ---------- texto da equipe: negrito, listas, títulos e tabelas simples; sempre como nós de texto
+function comNegrito(pai, linha) {
+  const partes = String(linha).split(/\*\*(.+?)\*\*/g);
+  partes.forEach((p, i) => { if (!p) return; pai.append(i % 2 ? el("b", "", p) : document.createTextNode(p)); });
+  return pai;
+}
+function textoRico(bruto) {
+  const raiz = el("div", "texto"), linhas = String(bruto || "").replace(/\r/g, "").split("\n");
+  let lista = null, tabela = null, par = [];
+  const fecha = () => { if (par.length) { comNegrito(raiz.appendChild(el("p")), par.join(" ")); par = []; } lista = null; tabela = null; };
+  for (const l0 of linhas) {
+    const l = l0.trimEnd();
+    if (!l.trim()) { fecha(); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(l)) continue;
+      if (!tabela) { fecha(); const cx = raiz.appendChild(el("div", "tab")); tabela = cx.appendChild(el("table")); }
+      const tr = tabela.appendChild(el("tr"));
+      l.trim().slice(1, -1).split("|").forEach((c) => comNegrito(tr.appendChild(el("td")), c.trim()));
+      continue;
+    }
+    const m = /^\s*(?:[-•*]|\d+[.)])\s+(.*)$/.exec(l);
+    if (m) { if (!lista) { fecha(); lista = raiz.appendChild(el("ul")); } comNegrito(lista.appendChild(el("li")), m[1]); continue; }
+    const t = /^#{1,6}\s+(.*)$/.exec(l);
+    if (t) { fecha(); comNegrito(raiz.appendChild(el("h4")), t[1]); continue; }
+    if (lista || tabela) { lista = null; tabela = null; }
+    par.push(l.trim());
+  }
+  fecha();
+  return raiz;
+}
+
+// ---------- peças de tela
+function quem(nome, cargo, quando) {
+  const q = el("div", "quem");
+  junta(q, el("div", "bola", String(nome || "?").slice(0, 1)), junta(el("div"), el("div", "n", nome), cargo ? el("div", "c", cargo) : null), quando ? el("div", "h", quando) : null);
+  return q;
+}
+// o núcleo: um valor no centro de anéis; o arco mostra a fração (0 a 1)
+function nucleo(valor, rotulo, fracao, negativo) {
+  const cx = el("div", "nucleo"), s = svg("svg", { viewBox: "0 0 160 160", "aria-hidden": "true" }), C = 2 * Math.PI * 56;
+  s.append(svg("circle", { class: "anel-fora", cx: 80, cy: 80, r: 74 }), svg("circle", { class: "anel-meio", cx: 80, cy: 80, r: 66 }), svg("circle", { class: "trilho", cx: 80, cy: 80, r: 56 }));
+  const arco = svg("circle", { class: "arco" + (negativo ? " neg" : ""), cx: 80, cy: 80, r: 56, "stroke-dasharray": `0 ${C.toFixed(1)}` });
+  s.append(arco, svg("circle", { class: "anel-dentro", cx: 80, cy: 80, r: 44 }));
+  const f = Math.max(0.02, Math.min(1, Number(fracao) || 0));
+  const cheio = `${(C * f).toFixed(1)} ${C.toFixed(1)}`;
+  if (parado()) arco.setAttribute("stroke-dasharray", cheio);
+  else { requestAnimationFrame(() => requestAnimationFrame(() => arco.setAttribute("stroke-dasharray", cheio))); setTimeout(() => arco.setAttribute("stroke-dasharray", cheio), 600); }          // o arco chega ao valor mesmo se a animação não rodar
+  junta(cx, s, junta(el("div", "meio"), el("div", "rot", rotulo), el("div", "val num " + (negativo ? "ruim" : ""), valor)));
+  return cx;
+}
+function barras(serie, comUltimo) {
+  const max = Math.max(...serie.map((d) => Math.abs(d.lucro || 0)), 1), b = el("div", "barras");
+  serie.forEach((d, i) => { const x = el("i", (d.lucro < 0 ? "neg" : "") + (comUltimo && i === serie.length - 1 ? " ult" : "")); x.style.height = Math.max(3, Math.round(Math.abs(d.lucro || 0) / max * 100)) + "%"; x.title = `${dia(d.dia)}: ${dinheiro(d.lucro)}`; b.append(x); });
+  return b;
+}
+function cartaoDeRodada(r, comNome = true) {
+  const c = el("div", "cartao toca");
+  c.append(quem(comNome ? r.nome : r.como, comNome ? r.como + (r.ensaio ? " · ensaio" : "") : "", ha(r.quando)));
+  if (!r.ok) c.append(el("span", "etq vm", "não terminou"));
+  c.append(el("div", "", r.resumo || "(sem texto)"));
+  c.append(el("button", "mais", "Ver como pensou" + (r.passos ? ` · ${r.passos} passos` : "")));
+  c.addEventListener("click", () => abrirRodada(r.rodada));
+  return c;
+}
+function abrirFolha(titulo) {
+  const f = $("folha"); f.replaceChildren();
+  const cab = el("div", "cab"), x = el("button", "liso", "Fechar");
+  x.addEventListener("click", fecharFolha);
+  junta(cab, el("h3", "", titulo), x); f.append(cab);
+  $("veu").hidden = false; document.body.style.overflow = "hidden"; f.scrollTop = 0;
+  return f;
+}
+function fecharFolha() { $("veu").hidden = true; document.body.style.overflow = ""; }
+
+async function abrirRodada(id) {
+  const f = abrirFolha("Como pensou");
+  const aviso = f.appendChild(el("div", "vazio", "Carregando…"));
+  try {
+    const r = await chamar("rodada", { rodada: id });
+    aviso.remove();
+    if (!r.ok) { f.append(el("div", "vazio", r.erro || "Não consegui abrir.")); return; }
+    f.querySelector("h3").textContent = "Como " + artigo(r.nome) + " pensou";
+    const c1 = el("div", "cartao");
+    c1.append(quem(r.nome, r.cargo, hora(r.quando)));
+    const et = el("div");
+    et.append(el("span", "etq", r.como));
+    if (r.ensaio) et.append(el("span", "etq cz", "ensaio"));
+    et.append(el("span", "etq cz", r.foi_ao_grupo ? "foi para o grupo" : "ficou entre a equipe"));
+    if (!r.deu_certo) et.append(el("span", "etq vm", "não terminou"));
+    c1.append(et);
+    c1.append(el("div", "p", [r.segundos ? `Levou ${r.segundos < 90 ? r.segundos + " s" : Math.round(r.segundos / 60) + " min"}` : "", r.custo_usd ? `custou ${dinheiro(r.custo_usd, 2)} de IA` : ""].filter(Boolean).join(" · ")));
+    f.append(c1);
+    f.append(secao("O que foi pedido"));
+    const cp = el("div", "cartao"); cp.append(textoRico(r.pedido)); if (r.o_que_devolver) { cp.append(el("div", "rot", "Para devolver")); cp.append(textoRico(r.o_que_devolver)); } f.append(cp);
+    const grupos = [];
+    r.passos.forEach((p) => { const u = grupos[grupos.length - 1]; if (u && u.o_que === p.o_que && u.erro === p.erro) u.vezes += 1; else grupos.push({ ...p, vezes: 1 }); });
+    f.append(secao("O que fez", r.passos.length));
+    const cs = el("div", "cartao");
+    if (grupos.length) { const ol = el("ol", "passos"); grupos.forEach((p) => ol.append(el("li", p.erro ? "falhou" : "", p.o_que + (p.vezes > 1 ? ` (${p.vezes} vezes)` : "") + (p.erro ? " (deu erro)" : "")))); cs.append(ol); }
+    else cs.append(el("div", "vazio", "Respondeu sem consultar nada."));
+    f.append(cs);
+    f.append(secao("O que entregou"));
+    const ce = el("div", "cartao"); ce.append(textoRico(r.entrega || "(sem texto)")); f.append(ce);
+    if (r.propostas && r.propostas.length) {
+      f.append(secao("Propostas que saíram daqui", r.propostas.length));
+      const cq = el("div", "cartao"); r.propostas.forEach((a) => cq.append(junta(el("div", "linha"), el("div", "", `nº ${a.id}: ${a.o_que}`), el("div", "dir s", a.estado)))); f.append(cq);
+    }
+  } catch (e) { aviso.textContent = "Não consegui abrir agora."; }
+}
+async function abrirDocumento(id, titulo) {
+  const f = abrirFolha(titulo || "Documento");
+  const aviso = f.appendChild(el("div", "vazio", "Carregando…"));
+  try {
+    const d = await chamar("documentos", { documento: id });
+    aviso.remove();
+    if (!d.ok) { f.append(el("div", "vazio", d.erro || "Não consegui abrir.")); return; }
+    const c = el("div", "cartao"); c.append(el("div", "rot", `${d.de} · ${hora(d.quando)}`)); c.append(textoRico(d.texto)); f.append(c);
+  } catch { aviso.textContent = "Não consegui abrir agora."; }
+}
+function abrirTexto(titulo, sub, texto) { const f = abrirFolha(titulo); const c = el("div", "cartao"); if (sub) { const r = el("div", "rot", sub); r.style.marginBottom = "8px"; c.append(r); } c.append(textoRico(texto)); f.append(c); }
+
+// ---------- o resumo: montado dos números do painel (não é texto de agente); pode ser ouvido
+function montarResumo(p) {
+  const h = new Date().getHours(), n = p.numeros, partes = [], fala = [];
+  const sauda = h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  partes.push([sauda + ". "]); fala.push(sauda + ".");
+  if (n) {
+    const verbo = n.lucro < 0 ? "perdeu " : "lucrou ";
+    partes.push(["No dia " + dia(n.dia) + " a loja " + verbo], [dinheiro(Math.abs(n.lucro)), true], [", com " + dinheiro(n.anuncio) + " de anúncio e " + numero(n.pedidos) + " pedidos. "]);
+    fala.push(`No dia ${Number(n.dia.slice(8))} a loja ${verbo}${Math.round(Math.abs(n.lucro))} dólares, com ${Math.round(n.anuncio)} dólares de anúncio e ${n.pedidos} pedidos.`);
+  }
+  const k = p.pendentes.length;
+  if (k) { partes.push([k === 1 ? "Uma decisão espera" : k + " decisões esperam", true], [" por você. "]); fala.push(k === 1 ? "Uma decisão espera por você." : `${k} decisões esperam por você.`); }
+  else { partes.push(["Nenhuma decisão esperando por você. "]); fala.push("Nenhuma decisão esperando por você."); }
+  if (!p.metas) { partes.push(["A Lia ainda espera a meta da empresa. "]); fala.push("A Lia ainda espera a meta da empresa."); }
+  if (p.disputas && p.disputas.esperando > 0) { const t = `${p.disputas.esperando} ${p.disputas.esperando === 1 ? "disputa espera" : "disputas esperam"} resposta` + (p.disputas.prazo_mais_proximo ? ", com prazo em " + dia(p.disputas.prazo_mais_proximo) : "") + ". "; partes.push([t]); fala.push(t); }
+  const rod = p.equipe.reduce((s, a) => s + (a.ativo ? a.rodadas_hoje : 0), 0);
+  partes.push([rod ? `A equipe trabalhou ${rod} ${rod === 1 ? "vez" : "vezes"} hoje.` : "A equipe ainda não trabalhou hoje."]); fala.push(rod ? `A equipe trabalhou ${rod} vezes hoje.` : "A equipe ainda não trabalhou hoje.");
+  return { partes, fala: fala.join(" ") };
+}
+function escreverResumo(alvo, partes, devagar) {
+  clearInterval(escrevendo); alvo.replaceChildren(); alvo.classList.remove("cursor");
+  const nos = partes.map(([t, forte]) => { const n = forte ? el("b") : el("span"); n.dataset.t = t; alvo.append(n); return n; });
+  if (!devagar || parado()) { nos.forEach((n) => { n.textContent = n.dataset.t; }); return; }
+  let i = 0, j = 0; alvo.classList.add("cursor");
+  escrevendo = setInterval(() => {
+    for (let k = 0; k < 3; k++) {
+      if (i >= nos.length) { clearInterval(escrevendo); alvo.classList.remove("cursor"); return; }
+      const t = nos[i].dataset.t; j += 1; nos[i].textContent = t.slice(0, j);
+      if (j >= t.length) { i += 1; j = 0; }
+    }
+  }, 16);
+}
+function ouvir(botao, texto) {
+  const S = window.speechSynthesis;
+  if (!S) return;
+  if (S.speaking) { S.cancel(); botao.textContent = "Ouvir"; return; }
+  const u = new SpeechSynthesisUtterance(texto); u.lang = "pt-BR"; u.rate = 1.02; u.pitch = 0.9;
+  const v = S.getVoices().find((x) => /^pt[-_]BR/i.test(x.lang)) || S.getVoices().find((x) => /^pt/i.test(x.lang)); if (v) u.voice = v;
+  u.onend = u.onerror = () => { botao.textContent = "Ouvir"; };
+  botao.textContent = "Parar"; S.speak(u);
+}
+
+// ---------- HOJE
+function desenharHoje() {
+  const m = $("hoje"), p = P; m.replaceChildren(); m.className = "duas";
+  const A = el("div", "ca"), B = el("div", "cb"), C = el("div", "cc");
+  // 0) o resumo
+  const R = montarResumo(p), cr = el("div", "cartao"), rr = el("div", "resumo"), ft = el("div", "fala");
+  junta(rr, el("div", "orbe"), ft); cr.append(rr);
+  if (window.speechSynthesis) { const b = el("button", "mais", "Ouvir"); b.addEventListener("click", () => ouvir(b, R.fala)); cr.append(b); }
+  A.append(cr); escreverResumo(ft, R.partes, R.fala !== resumoDito); resumoDito = R.fala;
+
+  // 1) o núcleo: lucro do último dia fechado
+  const n = p.numeros, cn = el("div", "cartao");
+  if (n) {
+    const melhor = Math.max(...p.serie.map((d) => Math.abs(d.lucro || 0)), 1), linha = el("div", "painel-nucleo"), le = el("div", "leituras");
+    [["Gasto em anúncio", dinheiro(n.anuncio)], ["Vendas", dinheiro(n.receita)], ["Pedidos", numero(n.pedidos)], ["Retorno", numero(n.roas_real, 2)]].forEach(([r, v]) => le.append(junta(el("div", "leitura"), el("div", "rot", r), el("b", "num", v))));
+    junta(linha, nucleo(dinheiro(n.lucro), "Lucro · " + dia(n.dia), Math.abs(n.lucro) / melhor, n.lucro < 0), le); cn.append(linha);
+    if (p.serie.length > 1) { cn.append(barras(p.serie, true)); cn.append(junta(el("div", "eixo"), el("span", "", dia(p.serie[0].dia)), el("span", "", "lucro por dia"), el("span", "", dia(p.serie[p.serie.length - 1].dia)))); }
+    if (n.avisos && n.avisos.length) { const b = el("button", "mais", "O que ficou de fora desta conta"); b.addEventListener("click", () => abrirTexto("O que ficou de fora", "Lucro do dia " + dia(n.dia), n.avisos.map((a) => "- " + a).join("\n"))); cn.append(b); }
+  } else cn.append(el("div", "vazio", "Ainda não há dia fechado com dados."));
+  A.append(cn);
+
+  // 2) precisa de você
+  const pede = [];
+  for (const a of p.pendentes) {
+    const c = el("div", "cartao pede");
+    c.append(quem(a.de, "proposta nº " + a.id, ha(a.criada_em)));
+    c.append(el("div", "t", a.o_que));
+    if (a.midia && a.midia.url) { const fig = a.midia.tipo === "video" ? el("video") : el("img"); fig.src = a.midia.url; if (a.midia.tipo === "video") { fig.controls = true; fig.preload = "none"; } else fig.alt = "peça da proposta"; fig.style.cssText = "width:100%;border-radius:8px;margin-top:10px;max-height:340px;object-fit:contain;background:#06131d"; c.append(fig); }
+    const pq = el("div", "s corta", a.porque); pq.style.marginTop = "8px"; c.append(pq);
+    const vm = el("button", "mais", "Ler o motivo inteiro"); vm.addEventListener("click", () => abrirTexto("Proposta nº " + a.id, a.de + " · " + hora(a.criada_em), a.o_que + "\n\n" + a.porque)); c.append(vm);
+    const bs = el("div", "botoes"), s = el("button", "bt sim", "Aprovar"), no = el("button", "bt nao", "Recusar");
+    s.addEventListener("click", () => decidir(a, "aprovo", s, no)); no.addEventListener("click", () => decidir(a, "recuso", s, no));
+    junta(bs, s, no); c.append(bs);
+    if (p.ia.executor !== "ligado") { const av = el("div", "p", "A equipe está em ensaio: aprovar registra a decisão, mas nada muda na conta de anúncio."); av.style.marginTop = "10px"; c.append(av); }
+    pede.push(c);
+  }
+  if (!p.metas) {
+    const c = el("div", "cartao aviso");
+    c.append(el("div", "t", "A Lia espera a meta da empresa"));
+    c.append(el("div", "s", "Diga um número de lucro e um prazo. Ela faz a conta e distribui a meta de cada um."));
+    const b = el("button", "bt", "Dar a meta à Lia"); b.style.marginTop = "10px";
+    b.addEventListener("click", () => { falarCom("direcao"); const t = $("msg"); if (!t.value) t.value = "Lia, a meta é "; t.focus(); });
+    c.append(b); pede.push(c);
+  }
+  if (p.disputas && p.disputas.esperando > 0) {
+    const c = el("div", "cartao aviso");
+    c.append(el("div", "t", `${p.disputas.esperando} ${p.disputas.esperando === 1 ? "disputa espera" : "disputas esperam"} a sua resposta`));
+    c.append(el("div", "s", "É na conta de pagamento, e só você responde." + (p.disputas.prazo_mais_proximo ? " Prazo mais próximo: " + dia(p.disputas.prazo_mais_proximo) + "." : "")));
+    pede.push(c);
+  }
+  $("pontoHoje").hidden = !pede.length; $("pontoHoje").textContent = pede.length;
+  B.append(secao("Precisa de você", pede.length));
+  if (pede.length) pede.forEach((c) => B.append(c)); else B.append(el("div", "vazio", "Nada esperando por você agora."));
+
+  // 3) o que a equipe fez
+  B.append(secao("O que a equipe fez", p.feitos.length));
+  if (p.feitos.length) p.feitos.forEach((r) => B.append(cartaoDeRodada(r))); else B.append(el("div", "vazio", "Ninguém trabalhou ainda."));
+  const tudo = el("button", "bt", "Ver mais antigo"); tudo.addEventListener("click", () => abrirAtividade(null, "Tudo o que a equipe fez")); B.append(tudo);
+
+  // 4) na mesa
+  if (p.mesa.length) {
+    C.append(secao("Pedidos em aberto entre a equipe", p.mesa.length));
+    const c = el("div", "cartao");
+    p.mesa.forEach((t) => c.append(junta(el("div", "linha"), junta(el("div"), el("div", "t", `${t.de} pediu a ${t.para}`), el("div", "s", t.pedido)), el("div", "dir p", ha(t.quando)))));
+    C.append(c);
+  }
+  // 5) rodapé
+  C.append(el("div", "rodape", `IA hoje: ${dinheiro(p.ia.gasto_de_hoje_usd, 2)} de ${dinheiro(p.ia.freio_do_dia_usd)} · números da loja: coleta ${p.coleta.ultima_boa_utc ? ha(String(p.coleta.ultima_boa_utc).replace(" ", "T")) : "desconhecida"}${p.coleta.com_falha ? " (com falha)" : ""}`));
+  m.append(A, B, C);
+}
+async function decidir(a, decisao, s, n) {
+  if (!confirm(decisao === "aprovo" ? `Aprovar a proposta nº ${a.id}?` : `Recusar a proposta nº ${a.id}?`)) return;
+  s.disabled = n.disabled = true;
+  try {
+    const r = await chamar("decidir", { proposta: a.id, decisao });
+    if (!r.ok) { alert(r.erro || "Não consegui registrar."); s.disabled = n.disabled = false; return; }
+    (decisao === "aprovo" ? s : n).textContent = decisao === "aprovo" ? "Aprovada" : "Recusada";
+    aguardando = true; esperarResposta(); setTimeout(carregar, 6000);
+  } catch { s.disabled = n.disabled = false; }
+}
+async function abrirAtividade(agente, titulo) {
+  const f = abrirFolha(titulo); let antes = 0;
+  const lista = f.appendChild(el("div")), mais = el("button", "bt", "Ver mais antigo");
+  async function pagina() {
+    mais.disabled = true;
+    try {
+      const r = await chamar("atividade", { agente, antes });
+      r.rodadas.forEach((x) => lista.append(cartaoDeRodada(x, !agente)));
+      if (r.rodadas.length) antes = r.rodadas[r.rodadas.length - 1].rodada;
+      if (r.rodadas.length < 20) mais.remove(); else if (!mais.isConnected) f.append(mais);
+      if (!lista.children.length) lista.append(el("div", "vazio", "Nada ainda."));
+    } catch { /* a folha fica como está */ }
+    mais.disabled = false;
+  }
+  mais.addEventListener("click", pagina);
+  await pagina();
+}
+
+// ---------- EQUIPE
+function desenharEquipe() {
+  const m = $("equipe"), p = P; m.replaceChildren();
+  if (p.metas) {
+    const c = el("div", "cartao toca");
+    c.append(el("div", "t", p.metas.titulo)); c.append(el("div", "s", `Escrito por ${p.metas.de}, ${ha(p.metas.quando)}.`)); c.append(el("button", "mais", "Ler as metas"));
+    c.addEventListener("click", () => abrirTexto(p.metas.titulo, `${p.metas.de} · ${hora(p.metas.quando)}`, p.metas.texto));
+    m.append(secao("Metas")); m.append(c);
+  }
+  const ativos = p.equipe.filter((a) => a.ativo).sort(ordem);
+  m.append(secao("Em serviço", ativos.length));
+  const cartao = (a) => {
+    const c = el("div", "cartao");
+    c.append(quem(a.nome, a.cargo, a.ultima ? ha(a.ultima.quando) : ""));
+    const et = el("div");
+    if (a.rodadas_hoje) et.append(el("span", "etq vd", `trabalhou ${a.rodadas_hoje}× hoje`)); else et.append(el("span", "etq cz", "ainda não trabalhou hoje"));
+    if (a.na_mesa) et.append(el("span", "etq am", `${a.na_mesa} pedido${a.na_mesa > 1 ? "s" : ""} na mesa`));
+    c.append(et);
+    if (a.ultima) { const d = el("div", "s corta", a.ultima.resumo); d.style.marginTop = "4px"; c.append(d); }
+    const bs = el("div", "botoes"), v = el("button", "bt", "Ver o trabalho"), f = el("button", "bt sim", "Falar com " + artigo(a.nome));
+    v.addEventListener("click", () => abrirAtividade(a.id, "O trabalho d" + artigo(a.nome)));
+    f.addEventListener("click", () => { falarCom(a.id); $("msg").focus(); });
+    junta(bs, v, f); c.append(bs);
+    return c;
+  };
+  const gr = el("div", "grade"); ativos.forEach((a) => gr.append(cartao(a))); m.append(gr);
+  const pausa = p.equipe.filter((a) => !a.ativo);
+  if (pausa.length) { m.append(secao("Em pausa", pausa.length)); const c = el("div", "cartao"); pausa.forEach((a) => c.append(junta(el("div", "linha"), el("div", "", a.nome), el("div", "dir s", a.cargo)))); m.append(c); }
+}
+
+// ---------- CONVERSA
+function desenharPara() {
+  const g = $("para"); g.replaceChildren();
+  const ativos = (P ? P.equipe.filter((a) => a.ativo) : []).sort(ordem);
+  ativos.forEach((a) => { const b = el("button", a.id === para ? "on" : "", a.nome); b.setAttribute("aria-pressed", a.id === para ? "true" : "false"); b.addEventListener("click", () => { para = a.id; desenharPara(); }); g.append(b); });
+  const nome = (ativos.find((a) => a.id === para) || {}).nome;
+  $("msg").placeholder = nome ? "Escreva para " + artigo(nome) : "Escreva para a equipe";
+}
+function rolarConversa() { if (largo()) { const c = $("conversa"); c.scrollTop = c.scrollHeight; } else if (aba === "conversa") window.scrollTo(0, document.body.scrollHeight); }
+function falarCom(id) { para = id; if (largo()) desenharPara(); else irPara("conversa"); }
+function pensando() { const d = el("div", "pensando"); junta(d, el("i"), el("i"), el("i"), el("span", "", "a equipe está pensando")); return d; }
+async function carregarConversa(forcar) {
+  try {
+    const r = await chamar("conversa", { limite: 80 });
+    if (!r.ok) return false;
+    const ult = r.mensagens[r.mensagens.length - 1], marca = ult ? ult.de + ult.id : "";
+    const mudou = marca !== ultimaConversa; ultimaConversa = marca;
+    if (mudou && ult && ult.de !== "voce") aguardando = false;
+    if (!mudou && !forcar) return false;
+    const f = $("falas"); f.replaceChildren();
+    if (!r.mensagens.length) f.append(el("div", "vazio", "Ainda não há conversa. Escreva abaixo para começar."));
+    r.mensagens.forEach((x) => {
+      const b = el("div", "fala-c" + (x.de === "voce" ? " eu" : ""));
+      if (x.de !== "voce") b.append(el("div", "de", x.nome));
+      b.append(document.createTextNode(String(x.texto || "").replace(/\*\*(.+?)\*\*/g, "$1")));
+      if (x.rodada) { const v = el("button", "mais", "Ver como pensou"); v.style.display = "block"; v.addEventListener("click", () => abrirRodada(x.rodada)); b.append(v); }
+      if (x.de !== "voce" && window.speechSynthesis) { const o = el("button", "mais", "Ouvir"); o.style.display = "block"; o.addEventListener("click", () => ouvir(o, String(x.texto || "").replace(/\*\*(.+?)\*\*/g, "$1"))); b.append(o); }
+      b.append(el("div", "hora", hora(x.quando)));
+      f.append(b);
+    });
+    if (aguardando) f.append(pensando());
+    rolarConversa();
+    return mudou;
+  } catch { return false; }
+}
+function esperarResposta() {          // depois de falar, olha a conversa de 5 em 5 segundos por até 4 minutos
+  clearInterval(espera); let n = 0;
+  espera = setInterval(async () => { n += 1; await carregarConversa(false); if (n >= 48) { clearInterval(espera); if (aguardando) { aguardando = false; carregarConversa(true); } } }, 5000);
+}
+async function enviar() {
+  const t = $("msg"), texto = t.value.trim(), b = $("enviar");
+  if (!texto) return;
+  b.disabled = true; $("erroMsg").textContent = "";
+  try {
+    const r = await chamar("falar", { texto, para });
+    if (!r.ok) { $("erroMsg").textContent = r.erro || "Não consegui enviar."; b.disabled = false; return; }
+    t.value = ""; t.style.height = ""; dica("");
+    const f = $("falas"), eu = el("div", "fala-c eu", texto); eu.append(el("div", "hora", "enviando…")); f.append(eu, pensando()); rolarConversa();
+    aguardando = true; setTimeout(() => carregarConversa(true), 2500); esperarResposta();
+  } catch { $("erroMsg").textContent = "Sem conexão. Tente de novo."; }
+  b.disabled = false;
+}
+
+// ---------- ÁUDIO: grava, transcreve e põe o texto na caixa para você conferir antes de mandar
+let grav = null;
+function dica(t) { $("dicaMsg").textContent = t || ""; }
+function micParado() { const b = $("mic"); b.classList.remove("gravando", "ocupado"); b.disabled = false; b.replaceChildren(ICONE_MIC.cloneNode(true)); b.setAttribute("aria-label", "Gravar áudio"); }
+function pararGravacao(descartar) {
+  if (!grav) return;
+  const g = grav; grav = null; clearInterval(g.relogio); clearTimeout(g.limite); g.descartar = descartar === true;
+  try { if (g.rec.state !== "inactive") g.rec.stop(); } catch { /* já tinha parado */ }
+  g.stream.getTracks().forEach((x) => x.stop());
+  if (descartar) { micParado(); dica(""); }
+}
+async function gravar() {
+  if (grav) { pararGravacao(false); return; }
+  $("erroMsg").textContent = "";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { $("erroMsg").textContent = "Este navegador não grava áudio. Escreva a mensagem."; return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch { $("erroMsg").textContent = "Não tive permissão para usar o microfone."; return; }
+  const rec = new MediaRecorder(stream), partes = [], b = $("mic"), t0 = Date.now();
+  const g = { stream, rec, relogio: 0, limite: 0, descartar: false }; grav = g;
+  rec.addEventListener("dataavailable", (e) => { if (e.data && e.data.size) partes.push(e.data); });
+  rec.addEventListener("stop", () => { if (!g.descartar) transcrever(new Blob(partes, { type: rec.mimeType || "audio/webm" })); });
+  rec.start();
+  b.classList.add("gravando"); b.setAttribute("aria-label", "Parar a gravação"); b.textContent = "0:00";
+  g.relogio = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); b.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, 500);
+  g.limite = setTimeout(() => pararGravacao(false), 90000);
+  dica("Gravando. Toque de novo para parar.");
+}
+async function paraWav(blob) {          // o que o aparelho gravar vira WAV de voz (16 kHz, um canal), que o serviço de transcrição aceita em qualquer navegador
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  const bruto = await blob.arrayBuffer();
+  const som = await new Promise((ok, no) => ctx.decodeAudioData(bruto, ok, no));
+  try { ctx.close(); } catch { /* tanto faz */ }
+  const TAXA = 16000, dur = Math.min(som.duration, 92), OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new OC(1, Math.max(1, Math.ceil(dur * TAXA)), TAXA), fonte = off.createBufferSource();
+  fonte.buffer = som; fonte.connect(off.destination); fonte.start();
+  const pcm = (await off.startRendering()).getChannelData(0), n = pcm.length, v = new DataView(new ArrayBuffer(44 + n * 2));
+  const txt = (pos, s) => { for (let i = 0; i < s.length; i++) v.setUint8(pos + i, s.charCodeAt(i)); };
+  txt(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); txt(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, TAXA, true); v.setUint32(28, TAXA * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return { bytes: new Uint8Array(v.buffer), segundos: dur };
+}
+function emBase64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+async function transcrever(blob) {
+  const b = $("mic"); b.classList.remove("gravando"); b.classList.add("ocupado"); b.disabled = true; b.replaceChildren(ICONE_MIC.cloneNode(true)); dica("Transcrevendo o áudio…");
+  try {
+    const w = await paraWav(blob);
+    if (w.segundos < 0.6) { dica(""); $("erroMsg").textContent = "Áudio curto demais."; micParado(); return; }
+    const r = await chamar("transcrever", { audio: emBase64(w.bytes), mime: "audio/wav" });
+    if (!r.ok) { $("erroMsg").textContent = r.erro || "Não consegui transcrever."; dica(""); micParado(); return; }
+    const t = $("msg"); t.value = (t.value.trim() ? t.value.trim() + " " : "") + r.texto; t.dispatchEvent(new Event("input")); t.focus();
+    dica("Confira o texto e toque em Enviar.");
+  } catch { $("erroMsg").textContent = "Não consegui ler o áudio gravado."; dica(""); }
+  micParado();
+}
+
+// ---------- RESULTADOS
+async function desenharResultados() {
+  const m = $("resultados"); m.replaceChildren(el("div", "vazio", "Carregando…"));
+  let r, c, d;
+  try { [r, c, d] = await Promise.all([chamar("resultados"), chamar("criacoes"), chamar("documentos")]); } catch { m.replaceChildren(el("div", "vazio", "Não consegui carregar agora.")); return; }
+  m.replaceChildren(); m.className = "duas";
+  const E = el("div"), D = el("div");
+  // lucro por dia
+  E.append(secao("Lucro por dia"));
+  const cl = el("div", "cartao"), s = r.serie || [];
+  if (s.length) {
+    const ult7 = s.slice(-7), soma = (k) => ult7.reduce((x, y) => x + (Number(y[k]) || 0), 0), gasto = soma("anuncio");
+    cl.append(el("div", "rot", `Últimos ${ult7.length} dias fechados`));
+    cl.append(el("div", "grande num " + (soma("lucro") < 0 ? "ruim" : ""), dinheiro(soma("lucro"))));
+    const q = el("div", "quatro");
+    [["Lucro/dia", dinheiro(soma("lucro") / ult7.length)], ["Gasto/dia", dinheiro(gasto / ult7.length)], ["Pedidos", numero(soma("pedidos"))], ["Retorno", gasto ? numero(soma("receita") / gasto, 2) : "sem dado"]].forEach(([a, v]) => q.append(junta(el("div"), el("b", "num", v), el("span", "", a))));
+    cl.append(q); cl.append(barras(s, false)); cl.append(junta(el("div", "eixo"), el("span", "", dia(s[0].dia)), el("span", "", `${s.length} dias`), el("span", "", dia(s[s.length - 1].dia))));
+    const bt = el("button", "mais", "Ver dia por dia");
+    bt.addEventListener("click", () => abrirTexto("Dia por dia", "Dia da conta de anúncio", "| Dia | Lucro | Gasto | Vendas | Pedidos | Retorno |\n" + s.slice().reverse().map((x) => `| ${dia(x.dia)} | ${dinheiro(x.lucro)} | ${dinheiro(x.anuncio)} | ${dinheiro(x.receita)} | ${numero(x.pedidos)} | ${numero(x.roas_real, 2)} |`).join("\n")));
+    cl.append(bt);
+  } else cl.append(el("div", "vazio", "Sem dias fechados ainda."));
+  E.append(cl);
+  // peças
+  const pecas = (r.pecas && r.pecas.linhas) || [];
+  E.append(secao("Peças que mais lucram · 30 dias", pecas.length));
+  const cp = el("div", "cartao");
+  if (pecas.length) pecas.forEach((x) => { const l = el("div", "peca"); junta(l, el("div", "n", x.titulo), el("div", "v num " + (x.lucro < 0 ? "ruim" : "bom"), dinheiro(x.lucro)), el("div", "d", `${x.tipo} · gasto ${dinheiro(x.gasto)} · retorno ${numero(x.retorno_real, 2)} · ${numero(x.pedidos)} pedidos`)); cp.append(l); });
+  else cp.append(el("div", "vazio", "Sem peças com gasto suficiente."));
+  E.append(cp);
+  // criações
+  const itens = [...(c.videos || []).map((v) => ({ ...v, video: true })), ...(c.imagens || [])].filter((x) => x.url);
+  D.append(secao("O que a equipe criou", itens.length));
+  if (itens.length) {
+    const g = el("div", "galeria");
+    itens.forEach((x) => {
+      const fig = el("figure"), midia = x.video ? el("video") : el("img");
+      midia.src = x.url; if (x.video) { midia.controls = true; midia.preload = "none"; midia.playsInline = true; } else { midia.loading = "lazy"; midia.alt = x.titulo || "peça"; }
+      const cap = el("figcaption"); cap.append(el("div", "rot", (x.video ? "Vídeo" : "Imagem") + " nº " + x.numero + " · " + x.de)); cap.append(el("div", "s", x.titulo || ""));
+      const et = el("div"); et.style.marginTop = "6px"; if (x.video) et.append(el("span", "etq cz", x.estado || "")); else { et.append(el("span", "etq " + (x.passou_na_conferencia ? "vd" : "vm"), x.passou_na_conferencia ? "passou" : "não passou")); if (x.subiu_na_conta) et.append(el("span", "etq", "na conta")); }
+      cap.append(et); junta(fig, midia, cap); g.append(fig);
+    });
+    D.append(g);
+  } else D.append(el("div", "vazio", "Nenhuma peça criada ainda."));
+  // documentos
+  D.append(secao("Documentos da equipe", (d.documentos || []).length));
+  const cdoc = el("div", "cartao");
+  if ((d.documentos || []).length) d.documentos.forEach((x) => { const l = el("div", "linha"); l.style.cursor = "pointer"; junta(l, junta(el("div"), el("div", "t", x.titulo), el("div", "s", `${x.de} · ${x.tipo}`)), el("div", "dir p", ha(x.quando))); l.addEventListener("click", () => abrirDocumento(x.documento, x.titulo)); cdoc.append(l); });
+  else cdoc.append(el("div", "vazio", "Nenhum documento ainda."));
+  D.append(cdoc);
+  // decisões
+  D.append(secao("O que você já decidiu", (d.decisoes || []).length));
+  const cdec = el("div", "cartao");
+  (d.decisoes || []).forEach((x) => { const l = el("div", "linha"); l.style.cursor = "pointer"; junta(l, junta(el("div"), el("div", "t", "“" + x.frase.slice(0, 110) + (x.frase.length > 110 ? "…" : "") + "”"), el("div", "s corta", x.valendo)), el("div", "dir p", "nº " + x.numero)); l.addEventListener("click", () => abrirTexto("Decisão nº " + x.numero, hora(x.quando), "**Você disse:** " + x.frase + "\n\n**O que ficou valendo:** " + x.valendo)); cdec.append(l); });
+  if (!(d.decisoes || []).length) cdec.append(el("div", "vazio", "Nenhuma decisão registrada."));
+  D.append(cdec);
+  m.append(E, D);
+}
+
+// ---------- navegação e ciclo
+const TITULOS = { hoje: "Central", equipe: "Equipe", conversa: "Conversa", resultados: "Resultados" };
+function irPara(nova) {
+  if (largo() && nova === "conversa") nova = "hoje";          // no computador a conversa já fica aberta à direita
+  aba = nova;
+  for (const a of Object.keys(TITULOS)) $(a).hidden = a !== nova;
+  document.querySelectorAll("nav.abas button").forEach((b) => b.classList.toggle("on", b.dataset.aba === nova));
+  $("titulo").textContent = TITULOS[nova]; $("quando").hidden = nova !== "hoje"; $("escrever").hidden = nova !== "conversa";
+  if (nova === "conversa") { desenharPara(); carregarConversa(true); } else window.scrollTo(0, 0);
+  if (largo()) { desenharPara(); carregarConversa(true); }
+  if (nova === "resultados") desenharResultados();
+}
+function mostrarEntrada() { document.documentElement.classList.remove("logado"); pararGravacao(true); clearInterval(relogio); clearInterval(espera); if (window.speechSynthesis) window.speechSynthesis.cancel(); $("dentro").hidden = true; $("abas").hidden = true; $("escrever").hidden = true; $("entrada").hidden = false; setTimeout(() => $("codigo").focus(), 50); }
+async function carregar() {
+  try {
+    const p = await chamar("painel");
+    if (!p.ok) return;
+    P = p; $("quando").textContent = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    desenharHoje(); desenharEquipe(); if (aba === "conversa" || largo()) desenharPara();
+  } catch { /* sem conexão: fica o que já estava na tela */ }
+}
+async function abrir() {
+  $("entrada").hidden = true; $("dentro").hidden = false; $("abas").hidden = false; document.documentElement.classList.add("logado");
+  $("hoje").replaceChildren(el("div", "vazio", "Ligando os sistemas…"));
+  const marca = location.hash.slice(1), mr = /^rodada=(\d+)$/.exec(marca);          // endereço com #equipe, #conversa, #resultados ou #rodada=12 abre direto ali
+  if (TITULOS[marca]) aba = marca;
+  await carregar(); irPara(aba);
+  if (mr) abrirRodada(Number(mr[1]));
+  clearInterval(relogio); relogio = setInterval(() => { if (!document.hidden && $("veu").hidden) { carregar(); if (largo()) carregarConversa(false); } }, 60000);
+}
+$("entrar").addEventListener("click", async () => {
+  const c = $("codigo").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  $("erroEntrada").textContent = "";
+  if (c.length < 16) { $("erroEntrada").textContent = "O código tem 16 letras e números."; return; }
+  $("entrar").disabled = true;
+  try { const r = await chamar("entrar", { codigo: c }); if (r.ok && r.sessao) { sessao = r.sessao; guarda.por(sessao); $("codigo").value = ""; await abrir(); } else $("erroEntrada").textContent = r.erro || "Não deu para entrar."; }
+  catch { $("erroEntrada").textContent = "Sem conexão. Tente de novo."; }
+  $("entrar").disabled = false;
+});
+$("codigo").addEventListener("keydown", (e) => { if (e.key === "Enter") $("entrar").click(); });
+$("sair").addEventListener("click", async () => { if (!confirm("Sair do site neste aparelho?")) return; try { await chamar("sair", {}); } catch { /* sai mesmo assim */ } sessao = ""; guarda.por(""); mostrarEntrada(); });
+$("atualizar").addEventListener("click", () => { carregar(); if (aba === "conversa") carregarConversa(true); if (aba === "resultados") desenharResultados(); });
+document.querySelectorAll("nav.abas button").forEach((b) => b.addEventListener("click", () => irPara(b.dataset.aba)));
+$("enviar").addEventListener("click", enviar);
+$("msg").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 130) + "px"; });
+$("veu").addEventListener("click", (e) => { if (e.target === $("veu")) fecharFolha(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("veu").hidden) fecharFolha(); });
+document.addEventListener("visibilitychange", () => { marcarParado(); if (!document.hidden && sessao && P) { carregar(); if (aba === "conversa") carregarConversa(false); } });
+telaLarga.addEventListener("change", () => { if (sessao && P) irPara(aba); });
+$("mic").addEventListener("click", gravar);
+if (sessao) abrir(); else mostrarEntrada();
+</script>
+</body>
+</html>
