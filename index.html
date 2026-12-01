@@ -72,7 +72,7 @@ h2 .n { color: var(--suave); letter-spacing: .1em; }
 .rot { font: 600 10.5px/1.2 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--suave); }
 .linha { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--linha); font-size: 15px; }
 .linha:first-child { border-top: 0; padding-top: 0; }
-.linha .dir { font-weight: 600; text-align: right; }
+.linha .dir { font-weight: 600; text-align: right; white-space: nowrap; }
 .vazio { color: var(--suave); font-size: 14px; padding: 6px 2px; }
 .corta { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -779,10 +779,85 @@ async function transcrever(blob) {
 }
 
 // ---------- RESULTADOS
+// ---------- a rede de conhecimento: o que a equipe aprendeu, as regras e o mapa dos temas
+const TIPO_DA_FICHA = { aprendizado: "aprendizado", fato: "fato", hipotese: "hipótese", decisao: "decisão sua", regra: "regra da equipe", documento: "documento" };
+async function abrirFichas(titulo, corpo) {
+  const f = abrirFolha(titulo);
+  const aviso = f.appendChild(el("div", "vazio", "Carregando…"));
+  try {
+    const r = await chamar("rede", corpo);
+    aviso.remove();
+    if (!r.ok || !(r.fichas || []).length) { f.append(el("div", "vazio", "Nenhuma ficha aqui ainda.")); return; }
+    r.fichas.forEach((x) => {
+      const c = el("div", "cartao");
+      c.append(el("div", "rot", `${TIPO_DA_FICHA[x.tipo] || x.tipo} · ${x.quem} · ${hora(x.quando)}` + (x.forca > 1 ? ` · confirmada ${x.forca}×` : "")));
+      const t = el("div", "t", x.titulo); t.style.margin = "8px 0 6px"; c.append(t);
+      c.append(el("div", "", x.texto));
+      if (x.evidencia) { const e = el("div", "p", "De onde veio: " + x.evidencia); e.style.marginTop = "8px"; c.append(e); }
+      if ((x.ligacoes || []).length) { const l = el("div"); l.style.marginTop = "10px"; x.ligacoes.slice(0, 14).forEach((g) => l.append(el("span", "etq cz", g))); c.append(l); }
+      f.append(c);
+    });
+  } catch { aviso.textContent = "Não consegui abrir agora."; }
+}
+function mapaDosTemas(mapa) {
+  const temas = (mapa.temas || []).slice(0, 14), W = 340, H = 300, cx = W / 2, cy = H / 2, R = 92;
+  const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Mapa dos temas da rede e das ligações entre eles" });
+  g.style.cssText = "width:100%;height:auto;display:block;margin:10px 0 2px;overflow:visible";
+  if (temas.length < 3) return null;
+  const maior = Math.max(...temas.map((t) => t.n)), pos = {};
+  temas.forEach((t, i) => { const a = -Math.PI / 2 + (i / temas.length) * Math.PI * 2; pos[t.tema] = { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), a }; });
+  const forte = Math.max(1, ...(mapa.pares || []).map((p) => p.n));
+  (mapa.pares || []).forEach((p) => { const a = pos[p.a], b = pos[p.b]; if (!a || !b) return;
+    g.append(svg("path", { d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx} ${cy} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, fill: "none", stroke: "#4be3ff", "stroke-opacity": (0.12 + 0.5 * p.n / forte).toFixed(2), "stroke-width": (0.6 + 1.8 * p.n / forte).toFixed(1) })); });
+  temas.forEach((t) => { const p = pos[t.tema], r = 3.5 + 6 * Math.sqrt(t.n / maior), fora = { x: cx + (R + 12) * Math.cos(p.a), y: cy + (R + 12) * Math.sin(p.a) };
+    const no = svg("g", { tabindex: "0", role: "button", "aria-label": `${t.tema}: ${t.n} fichas` }); no.style.cursor = "pointer";
+    no.append(svg("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: r.toFixed(1), fill: "rgba(75,227,255,.22)", stroke: "#4be3ff", "stroke-width": "1.2" }));
+    no.append(svg("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: "16", fill: "transparent" }));          // área de toque maior que a bolinha
+    const lado = Math.cos(p.a) > 0.25 ? "start" : Math.cos(p.a) < -0.25 ? "end" : "middle";
+    const tx = svg("text", { x: fora.x.toFixed(1), y: (fora.y + (Math.sin(p.a) > 0.5 ? 9 : Math.sin(p.a) < -0.5 ? -3 : 3)).toFixed(1), "text-anchor": lado, fill: "#dcf4fb", "font-size": "9.5" });
+    tx.textContent = t.tema.length > 19 ? t.tema.slice(0, 18) + "…" : t.tema; no.append(tx);
+    const abre = () => abrirFichas("Tema: " + t.tema, { tema: t.tema });
+    no.addEventListener("click", abre); no.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abre(); } });
+    g.append(no); });
+  return g;
+}
+function desenharRede(alvo, n) {
+  if (!n || !n.ok) return;
+  const rt = n.retrato || {}, mapa = n.mapa || {}, regras = rt.regras || [], rev = rt.ultima_revisao;
+  alvo.append(secao("O que a equipe aprendeu", rt.fichas_ativas));
+  const c = el("div", "cartao");
+  c.append(el("div", "rot", "Rede de conhecimento · cresce a cada dia de trabalho"));
+  const q = el("div", "quatro");
+  [["Fichas", numero(rt.fichas_ativas)], ["Ligações", numero(rt.ligacoes)], ["Regras", numero(regras.length)], ["Novas · 7 dias", numero(rt.novas_em_7_dias)]].forEach(([a, v]) => q.append(junta(el("div"), el("b", "num", v), el("span", "", a))));
+  c.append(q);
+  if (rev) {
+    const conta = (k) => (rev[k] || []).length, partes = [[conta("novas"), "nova", "novas"], [conta("confirmadas"), "confirmada", "confirmadas"], [conta("juntadas"), "juntada", "juntadas"], [conta("ligadas"), "ligação nova", "ligações novas"], [conta("regras_novas"), "regra nova", "regras novas"]]
+      .filter((x) => x[0]).map((x) => `${x[0]} ${x[0] === 1 ? x[1] : x[2]}`);
+    const l = el("div", "s", rev.estado === "feita" ? `Última revisão da noite (${rev.terminou || dia(rev.dia)}): ${partes.length ? partes.join(", ") : "nada a mudar"}.` : rev.estado === "aberta" ? "A revisão da noite está trabalhando agora." : "A última revisão da noite não terminou.");
+    l.style.marginTop = "12px"; c.append(l);
+  }
+  const m = mapaDosTemas(mapa);
+  if (m) { c.append(m); c.append(el("div", "p", "Cada ponto é um tema; a linha liga temas que aparecem na mesma ficha. Toque num tema para ler.")); }
+  alvo.append(c);
+  if (regras.length) {
+    alvo.append(secao("Regras da equipe", regras.length));
+    const cr = el("div", "cartao");
+    regras.forEach((x) => { const l = el("div", "linha"); l.style.cursor = "pointer"; junta(l, junta(el("div"), el("div", "t", x.regra), el("div", "s corta", x.texto)), el("div", "dir p", `${x.forca}×`)); l.addEventListener("click", () => abrirFichas("Regra da equipe", { ficha: x.ficha })); cr.append(l); });
+    alvo.append(cr);
+  }
+  const rec = mapa.recentes || [];
+  if (rec.length) {
+    alvo.append(secao("Aprendido por último", rec.length));
+    const cn = el("div", "cartao");
+    rec.forEach((x) => { const l = el("div", "linha"); l.style.cursor = "pointer"; junta(l, junta(el("div"), el("div", "t", x.titulo), el("div", "s", `${x.quem} · ${TIPO_DA_FICHA[x.tipo] || x.tipo}`)), el("div", "dir p", ha(x.quando))); l.addEventListener("click", () => abrirFichas("Ficha nº " + x.ficha, { ficha: x.ficha })); cn.append(l); });
+    alvo.append(cn);
+  }
+}
+
 async function desenharResultados() {
   const m = $("resultados"); m.replaceChildren(el("div", "vazio", "Carregando…"));
-  let r, c, d;
-  try { [r, c, d] = await Promise.all([chamar("resultados"), chamar("criacoes"), chamar("documentos")]); } catch { m.replaceChildren(el("div", "vazio", "Não consegui carregar agora.")); return; }
+  let r, c, d, n;
+  try { [r, c, d, n] = await Promise.all([chamar("resultados"), chamar("criacoes"), chamar("documentos"), chamar("rede").catch(() => null)]); } catch { m.replaceChildren(el("div", "vazio", "Não consegui carregar agora.")); return; }
   m.replaceChildren(); m.className = "duas";
   const E = el("div"), D = el("div");
   // lucro por dia
@@ -807,6 +882,7 @@ async function desenharResultados() {
   if (pecas.length) pecas.forEach((x) => { const l = el("div", "peca"); junta(l, el("div", "n", x.titulo), el("div", "v num " + (x.lucro < 0 ? "ruim" : "bom"), dinheiro(x.lucro)), el("div", "d", `${x.tipo} · gasto ${dinheiro(x.gasto)} · retorno ${numero(x.retorno_real, 2)} · ${numero(x.pedidos)} pedidos`)); cp.append(l); });
   else cp.append(el("div", "vazio", "Sem peças com gasto suficiente."));
   E.append(cp);
+  desenharRede(E, n);
   // criações
   const itens = [...(c.videos || []).map((v) => ({ ...v, video: true })), ...(c.imagens || [])].filter((x) => x.url);
   D.append(secao("O que a equipe criou", itens.length));
